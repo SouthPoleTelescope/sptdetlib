@@ -623,3 +623,24 @@ def relock_tracking_setup(S, cfg, bands=None, reset_rate_khz=None, nphi0=None,
             plt.ion()
 
     return res
+
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description="Setup tracking using settings from cfg file"
+        )
+    parser.add_argument("--bands", type=int, nargs="+", default=None)
+    parser.add_argument("--relock", default=False, action="store_true")
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+    S.load_tune(cfg.dev.exp['tunefile'])
+
+    if args.relock:
+        res = relock_tracking_setup(S, cfg, bands=args.bands)
+    else:
+        res = setup_tracking_params(S, cfg, bands=args.bands)

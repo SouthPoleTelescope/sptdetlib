@@ -638,3 +638,17 @@ def take_squid_curve(S, cfg, wait_time=0.1, Npts=4, Nsteps=500,
     S.pub.register_file(out_path, 'dc_squid_curve', format='npy')
 
     return data
+
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(description='Take SQUID curves.')
+    parser.add_argument("--bands", type=int, nargs='+', default=None)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+
+    data = take_squid_curve(S, cfg, bands=args.bands)

@@ -714,3 +714,19 @@ def get_plot_text(iva):
         f"path: {os.path.basename(iva.filepath)}",
     ])
 
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description='Take IV curves using settings from cfg file'
+        )
+    parser.add_argument("--bgs", type=int, nargs='+', default=None)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+    S.load_tune(cfg.dev.exp['tunefile'])
+
+    iva = take_iv(S, cfg, bias_groups=args.bgs)

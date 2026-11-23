@@ -404,3 +404,19 @@ def uxm_relock(
     sdl.set_session_data(S, 'timestamps', summary['timestamps'])
 
     return True, summary
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description='Relock detector setup using settings from cfg file'
+        )
+    parser.add_argument("--slot", type=int, required=True)
+    parser.add_argument("--bands", type=int, nargs='+', default=None)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+
+    success, summary = uxm_relock(S, cfg, bands=args.bands)

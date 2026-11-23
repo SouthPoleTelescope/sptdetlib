@@ -622,3 +622,21 @@ def plot_noise_all(res, range=(0, 200), text_loc=(0.4, 0.7)):
             bbox=dict(facecolor='wheat', alpha=0.7))
     ax.set_xlabel("White Noise (pA/rt(Hz))")
     return fig, ax
+
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description='Take and analyze noise'
+        )
+    parser.add_argument("--bands", type=int, nargs='+', default=None)
+    parser.add_argument("--acq-time", type=int, default=30)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+    S.load_tune(cfg.dev.exp['tunefile'])
+
+    am, outdict = take_noise(S, cfg, bands=args.bands, acq_time=args.acq_time)

@@ -897,3 +897,19 @@ def uxm_setup(S, cfg, bands=None, show_plots=True, update_cfg=True,
     sdl.set_session_data(S, 'timestamps', summary['timestamps'])
 
     return True, summary
+
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description='Setup detector readout using settings from cfg file'
+        )
+    parser.add_argument("--bands", type=int, nargs='+', default=None)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+
+    success, summary = uxm_setup(S, cfg, bands=args.bands)

@@ -1258,3 +1258,20 @@ def plot_taueff_hist(bsa, text_loc=(0.4, 0.8), fontsize=15, figsize=(10, 6),
     ax.text(*text_loc, txt, bbox=dict(facecolor='white', alpha=0.8),
             fontsize=fontsize, transform=ax.transAxes)
     return fig, ax
+
+
+if __name__ == "__main__":
+    import argparse
+    from sodetlib.det_config import DetConfig
+
+    parser = argparse.ArgumentParser(
+        description='Take bias steps using settings from cfg file'
+        )
+    parser.add_argument("--bgs", type=int, nargs='+', default=None)
+
+    cfg = DetConfig()
+    args = cfg.parse_args(parser)
+    S = cfg.get_smurf_control()
+    S.load_tune(cfg.dev.exp['tunefile'])
+
+    bsa = take_bias_steps(S, cfg, bgs=args.bgs)
