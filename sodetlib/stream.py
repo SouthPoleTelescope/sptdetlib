@@ -11,7 +11,7 @@ except:
 
 
 def get_session_files(stream_id, session_id, idx=None,
-                      base_dir='/data/so/timestreams'):
+                      base_dir='/data/timestreams'):
     """
     Gets a list of all files on the system corresponding to a given streaming
     session.
@@ -30,7 +30,7 @@ def get_session_files(stream_id, session_id, idx=None,
         stream.
     base_dir : str
         Base directory where timestreams are stored. Defaults to
-        /data/so/timestreams.
+        /data/timestreams.
     """
     subdir = os.path.join(base_dir, str(session_id)[:5], stream_id)
     files = sorted([
@@ -45,7 +45,7 @@ def get_session_files(stream_id, session_id, idx=None,
     else:  # list of indexes
         return [files[i] for i in idx]
 
-def load_session_status(stream_id, session_id, base_dir='/data/so/timestreams'):
+def load_session_status(stream_id, session_id, base_dir='/data/timestreams'):
     """
     Gets SmurfStatus object for a given stream.
 
@@ -59,7 +59,7 @@ def load_session_status(stream_id, session_id, base_dir='/data/so/timestreams'):
         This is what is returned by the stream-taking functions.
     base_dir : str
         Base directory where timestreams are stored. Defaults to
-        /data/so/timestreams.
+        /data/timestreams.
     """
     files = get_session_files(stream_id, session_id, base_dir=base_dir)
     if len(files) == 0:
@@ -70,7 +70,7 @@ def load_session_status(stream_id, session_id, base_dir='/data/so/timestreams'):
 
 
 def load_session(stream_id, session_id, idx=None,
-                 base_dir='/data/so/timestreams', show_pb=False, **kwargs):
+                 base_dir='/data/timestreams', show_pb=False, **kwargs):
     """
     Loads a stream-session into an axis manager. Any additional keyword
     arguments will be passed to the ``load_smurf.load_file`` function.
@@ -89,7 +89,7 @@ def load_session(stream_id, session_id, idx=None,
         stream.
     base_dir : str
         Base directory where timestreams are stored. Defaults to
-        /data/so/timestreams.
+        /data/timestreams.
     """
     files = get_session_files(stream_id, session_id, idx=idx,
                               base_dir=base_dir)

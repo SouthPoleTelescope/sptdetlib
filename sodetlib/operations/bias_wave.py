@@ -262,7 +262,7 @@ class BiasWaveAnalysis:
         self.filepath = filepath
         return self
     
-    def run_analysis(self, arc=None, base_dir='/data/so/timestreams',
+    def run_analysis(self, arc=None, base_dir='/data/timestreams',
                      R0_thresh=30e-3, save=False, bg_map_file=None):
         """
         Analyzes data taken with take_bias_waves.
@@ -274,7 +274,7 @@ class BiasWaveAnalysis:
                 axis-manager using archive instead of sid.
         base_dir (optiional, str):
                 Base directory where timestreams are stored. Defaults to
-                /data/so/timestreams.
+                /data/timestreams.
         R0_thresh (float):
                 Any channel with resistance greater than R0_thresh will be
                 unassigned from its bias group under the assumption that it's
@@ -321,7 +321,7 @@ class BiasWaveAnalysis:
         if save:
             self.save()
 
-    def _load_am(self, arc=None, base_dir='/data/so/timestreams', fix_timestamps=True):
+    def _load_am(self, arc=None, base_dir='/data/timestreams', fix_timestamps=True):
         """
         Attempts to load the axis manager from the sid or return one that's
         already loaded. Also sets the `abs_chans` array.

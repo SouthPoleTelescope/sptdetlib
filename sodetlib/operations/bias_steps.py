@@ -369,7 +369,7 @@ class BiasStepAnalysis:
 
     def run_analysis(
             self, create_bg_map=False, assignment_thresh=0.3, save_bg_map=True,
-            arc=None, base_dir='/data/so/timestreams', step_window=0.03, fit_tmin=None,
+            arc=None, base_dir='/data/timestreams', step_window=0.03, fit_tmin=None,
             transition=None, R0_thresh=30e-3, save=False, bg_map_file=None, fit_tau=True,
     ):
         """
@@ -390,7 +390,7 @@ class BiasStepAnalysis:
                 axis-manager using archive instead of sid.
             base_dir (optiional, str):
                 Base directory where timestreams are stored. Defaults to
-                /data/so/timestreams.
+                /data/timestreams.
             step_window (float):
                 Time after the bias step (in seconds) to use for the analysis.
             fit_tmin (float):
@@ -466,7 +466,7 @@ class BiasStepAnalysis:
         if save:
             self.save()
 
-    def _load_am(self, arc=None, base_dir='/data/so/timestreams', fix_timestamps=True):
+    def _load_am(self, arc=None, base_dir='/data/timestreams', fix_timestamps=True):
         """
         Attempts to load the axis manager from the sid or return one that's
         already loaded. Also sets the `abs_chans` array.
