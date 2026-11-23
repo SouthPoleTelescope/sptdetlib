@@ -168,7 +168,7 @@ def scan_smurf_data(cfg: Config) -> List[FileInfo]:
 
 def scan_timestream_dirs(cfg: Config) -> List[FileInfo]:
     timestream_dirs: List[FileInfo] = []
-    base_dir = '/data/so/timestreams'
+    base_dir = '/data/timestreams'
     now = datetime.datetime.now()
     max_time_delta = datetime.timedelta(days=cfg.delete_timestream_data_after_days)
     for d in os.listdir(base_dir): # d is 5-digit ctime code
