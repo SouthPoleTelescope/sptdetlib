@@ -29,6 +29,7 @@ def noise_model(freq, wl, n, f_knee):
     y = wl*np.sqrt((f_knee/freq)**n+1)
     return y
 
+
 def fit_noise_asd(f, Axx, wl_f_range=(10,30), p0=None):
     """
     Return model fit for a ASD.
@@ -77,7 +78,8 @@ def fit_noise_asd(f, Axx, wl_f_range=(10,30), p0=None):
         pcov = None
     return popt
 
-def get_noise_params(am, wl_f_range=(10,30),
+
+def get_noise_params(tod, wl_f_range=(10,30),
                      fit=False, nperdecade=10, **asd_args):
     """
     Function to calculate the ASD from an axis manager and then calculate the
@@ -86,8 +88,8 @@ def get_noise_params(am, wl_f_range=(10,30),
 
     Args
     ----
-    am: AxisManager
-        axis manager loaded using G3tSmurf with timestamps and signal keys.
+    tod: SmurfTOD
+        SmurfTOD with timestamps and signal keys.
     wl_f_range: float tuple
         tuple contains (f_low, f_high), if fit=True see `fit_noise_ASD`.
         The white noise is calculated as the median of the ASD (pA/rtHz)
@@ -129,7 +131,7 @@ def get_noise_params(am, wl_f_range=(10,30),
             low-f component that has a white noise component = 65 pA/rtHz and
             low-f scaling of 1/f^{1/2}.
     """
-    f, axx = get_asd(am, **asd_args)
+    f, axx = get_asd(tod, **asd_args)
     idx10mHz = np.nanargmin(np.abs(f-0.01))
     nlref_10mHz = 65*np.sqrt((0.1/f[idx10mHz])+1)
     noise_pars = np.zeros((np.shape(axx)[0],3))
@@ -139,7 +141,7 @@ def get_noise_params(am, wl_f_range=(10,30),
         wls = np.median(axx[:, fmask], axis=1)
         band_medians = np.zeros(8)
         for i in range(8):
-            m = am.ch_info.band == i
+            m = tod.ch_info.band == i
             band_medians[i] = np.median(wls[m])
 
         #Calculate f_knee
@@ -181,12 +183,12 @@ def get_noise_params(am, wl_f_range=(10,30),
             lowfn[i,:] = noise_model(bincenters,*noise_pars[i,:])
         band_medians = np.zeros(8)
         for i in range(8):
-            m = am.ch_info.band == i
+            m = tod.ch_info.band == i
             band_medians[i] = np.median(noise_pars[m,0])
     nl_10mHz_rat = axx[:,idx10mHz]/nlref_10mHz
     outdict = {'noise_pars': noise_pars,
-               'bands': am.ch_info.band,
-               'channels': am.ch_info.channel,
+               'bands': tod.ch_info.band,
+               'channels': tod.ch_info.channel,
                'band_medians': band_medians,
                'f': f,
                'axx': axx,
@@ -195,7 +197,8 @@ def get_noise_params(am, wl_f_range=(10,30),
                'low_f_10mHz': nl_10mHz_rat}
     return outdict
 
-def plot_band_noise(am, nbins=40, noisedict=None, wl_f_range=(10,30),
+
+def plot_band_noise(tod, nbins=40, noisedict=None, wl_f_range=(10,30),
                     fit=False, nperdecade=10, show_plot=True, save_plot=False,
                     save_dir=None, **asd_args):
     """
@@ -206,9 +209,8 @@ def plot_band_noise(am, nbins=40, noisedict=None, wl_f_range=(10,30),
 
     Args
     ----
-    am: AxisManager
-        axis manager loaded using G3tSmurf with timestamps and signal keys
-        to be analyzed.
+    tod: SmurfTOD
+        SmurfTOD with timestamps and signal keys to be analyzed.
     nbins: int
         number of bins in the histograms.
     noisedict: dict
@@ -243,11 +245,11 @@ def plot_band_noise(am, nbins=40, noisedict=None, wl_f_range=(10,30),
     if save_plot:
         if save_dir==None:
             raise ValueError('save_dir must be provided to save plots.')
-    bands = am.ch_info.band
-    ctime = int(am.timestamps[0])
+    bands = tod.ch_info.band
+    ctime = int(tod.timestamps[0])
 
     if noisedict == None:
-        noisedict = get_noise_params(am, wl_f_range=wl_f_range, fit=fit,
+        noisedict = get_noise_params(tod, wl_f_range=wl_f_range, fit=fit,
                                       nperdecade=nperdecade, **asd_args)
     wls = noisedict['noise_pars'][:,0]
     fknees = noisedict['noise_pars'][:,2]
@@ -367,7 +369,8 @@ def plot_band_noise(am, nbins=40, noisedict=None, wl_f_range=(10,30),
             plt.ion()
     return fig_wnl, axes_wnl, fig_fk, axes_fk, fig_asd, axes_asd
 
-def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30),
+
+def plot_channel_noise(tod, rc, save_dir=None, noisedict=None, wl_f_range=(10,30),
                        fit=False, show_plot=False, save_plot=False, nperdecade=10,
                        plot1overfregion=False, **asd_args):
     """
@@ -376,11 +379,10 @@ def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30)
 
     Args
     ----
-    am: `sotodlib.core.AxisManager`
-        axis manager loaded using G3tSmurf with timestamps and signal keys
-        to be analyzed.
+    tod: SmurfTOD
+        SmurfTOD with timestamps and signal keys to be analyzed.
     rc: int
-        Readout channel (i.e. index of am.signal) to plot.
+        Readout channel (i.e. index of tod.signal) to plot.
     noisedict: dict
         dictionary returned by `get_noise_params` see that docstring for
         details on dictionary keys.
@@ -411,7 +413,7 @@ def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30)
         raise ValueError('Must provide save path, exiting.')
 
     if noisedict == None:
-        noisedict = get_noise_params(am, wl_f_range=wl_f_range, fit=fit,
+        noisedict = get_noise_params(tod, wl_f_range=wl_f_range, fit=fit,
                                      nperdecade=nperdecade, **asd_args)
     f,axx = noisedict['f'],noisedict['axx']
     noise_pars = noisedict['noise_pars']
@@ -425,11 +427,11 @@ def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30)
         plt.figure()
         fig, axes = plt.subplots(2, 1)
         ax1 = axes[0]
-        ax1.plot((am.timestamps-am.timestamps[0]),am.signal[rc])
+        ax1.plot((tod.timestamps-tod.timestamps[0]),tod.signal[rc])
         ax1.set_xlabel('Elapsed Time [sec]',fontsize = 14)
         ax1.set_ylabel('Signal [pA]',fontsize = 14)
-        band = am.ch_info.band[rc]
-        chan = am.ch_info.channel[rc]
+        band = tod.ch_info.band[rc]
+        chan = tod.ch_info.channel[rc]
         ttlstr = f'Band {band}, Channel {chan}'
         ax1.set_title(ttlstr,fontsize = 18)
         ax2 = axes[1]
@@ -455,7 +457,7 @@ def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30)
         ax2.set_ylabel('ASD [pA/rtHz]', fontsize=14)
 
         if save_plot:
-            ctime = int(am.timestamps[0])
+            ctime = int(tod.timestamps[0])
             plt.savefig(os.path.join(save_dir,
                                      f'{ctime}_b{band}c{chan}_noise.png'))
         if show_plot:
@@ -467,6 +469,7 @@ def plot_channel_noise(am, rc, save_dir=None, noisedict=None, wl_f_range=(10,30)
         if isinteractive:
             plt.ion()
     return fig, axes
+
 
 @sdl.set_action()
 def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
@@ -495,7 +498,7 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
     show_plot : bool
         if true will display plots.
     plotted_rchans : int list
-        list of readout channels (i.e. index of am.signal) to make channel
+        list of readout channels (i.e. index of tod.signal) to make channel
         plots for.
     wl_f_range : float tuple
         tuple contains (f_low, f_high), if fit=True see `fit_noise_asd`.
@@ -514,8 +517,8 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
     
     Returns
     -------
-    am: AxisManager
-        AxisManager from the timestream acquired to calculate noise
+    tod: SmurfTOD
+        SmurfTOD from the timestream acquired to calculate noise
         parameters.
     outdict: dict
         dictionary that contains all calculated noise parameters and
@@ -544,9 +547,9 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
         save_dir = S.plot_dir
 
     sid = sdl.take_g3_data(S, acq_time, tag=g3_tag, subtype='noise')
-    am = sdl.load_session(cfg.stream_id, sid, base_dir=cfg.sys['g3_dir'])
-    ctime = int(am.timestamps[0])
-    noisedict = get_noise_params(am, wl_f_range=wl_f_range, fit=fit,
+    tod = sdl.load_session(cfg.stream_id, sid, base_dir=cfg.sys['g3_dir'])
+    ctime = int(tod.timestamps[0])
+    noisedict = get_noise_params(tod, wl_f_range=wl_f_range, fit=fit,
                                  nperdecade=nperdecade, **asd_args)
 
     sdl.set_session_data(S, 'noise', {
@@ -558,7 +561,7 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
     outdict['meta'] = sdl.get_metadata(S, cfg)
     if plot_band_summary:
         fig_wnl, axes_wnl, fig_fk, axes_fk, fig_asd, axes_asd = plot_band_noise(
-            am, nbins=nbins, noisedict=noisedict, show_plot=show_plot,
+            tod, nbins=nbins, noisedict=noisedict, show_plot=show_plot,
             save_plot=False, save_dir=save_dir, **asd_args)
         if save_plot:
             savename = os.path.join(save_dir, f'{ctime}_white_noise_summary.png')
@@ -575,7 +578,7 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
         outdict['channel_plots'] = {}
         for rc in np.atleast_1d(plotted_rchans):
             outdict['channel_plots'][rc] = {}
-            fig, axes = plot_channel_noise(am, rc, save_dir=save_dir,
+            fig, axes = plot_channel_noise(tod, rc, save_dir=save_dir,
                                            noisedict=noisedict,
                                            show_plot=show_plot,
                                            save_plot=save_plot,
@@ -586,7 +589,8 @@ def take_noise(S, cfg, acq_time=30, plot_band_summary=True, nbins=40,
     fname = os.path.join(S.output_dir, f'{ctime}_take_noise.npy')
     outdict['path'] = fname 
     sdl.validate_and_save(fname, outdict, S=S, cfg=cfg, make_path=False)
-    return am, outdict
+    return tod, outdict
+
 
 def plot_noise_all(res, range=(0, 200), text_loc=(0.4, 0.7)):
     """

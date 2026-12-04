@@ -45,9 +45,9 @@ class IVAnalysis:
         Number of bias points commanded throughout the IV
     bias_groups : np.ndarray
         Array containing the bias-groups included in this IV
-    am : AxisManager
-        AxisManager containing TOD from the IV (this is not saved to disk,
-        but can be loaded with the _load_am function)
+    tod : SmurfTOD
+        SmurfTOD from the IV (this is not saved to disk,
+        but can be loaded with the _load_tod function)
     nchans : int
         Number of channels included in the IV
     bands : np.ndarray
@@ -114,7 +114,7 @@ class IVAnalysis:
         self.sid = sid
         self.start_times = start_times
         self.stop_times = stop_times
-        self.am = None
+        self.tod = None
 
         if self._S is not None:
             # Initialization stuff on initial creation with a smurf instance
@@ -123,11 +123,11 @@ class IVAnalysis:
             self.nbiases = len(self.biases_cmd)
             self.bias_groups = self.run_kwargs['bias_groups']
 
-            am = self._load_am()
-            self.nchans= len(am.signal)
+            tod = self._load_tod()
+            self.nchans= len(tod.signal)
 
-            self.bands = am.ch_info.band
-            self.channels = am.ch_info.channel
+            self.bands = tod.ch_info.band
+            self.channels = tod.ch_info.channel
             self.v_bias = np.full((self.nbiases, ), np.nan)
             self.i_bias = np.full((self.nbiases, ), np.nan)
             self.v_thevenin = np.full((self.nbiases, ), np.nan)
@@ -189,14 +189,10 @@ class IVAnalysis:
         return cls.from_dict(np.load(path, allow_pickle=True).item())
 
 
-    def _load_am(self, arc=None):
-        if self.am is None:
-            if arc:
-                self.am = arc.load_data(self.start_times[0],
-                                        self.stop_times[-1])
-            else:
-                self.am = sdl.load_session(self.meta['stream_id'], self.sid)
-        return self.am
+    def _load_tod(self):
+        if self.tod is None:
+            self.tod = sdl.load_session(self.meta['stream_id'], self.sid)
+        return self.tod
 
 
 def compute_psats(iva, psat_level=0.9):
@@ -329,10 +325,10 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
     show_pb : bool
         If true, will display a progress bar for the IV analysis
     """
-    am = iva._load_am()
+    tod = iva._load_tod()
     R_sh = iva.meta['R_sh']
 
-    ts = am.primary.UnixTime / 1e9
+    ts = tod.primary.UnixTime / 1e9
     # Calculate phase response and bias_voltages / currents
     for i in trange(iva.nbiases, disable=(not show_pb)):
         # Start from back because analysis is easier low->high voltages
@@ -340,9 +336,9 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
             t0, t1 = iva.start_times[bg, -(i+1)], iva.stop_times[bg, -(i+1)]
             chan_mask = iva.bgmap == bg
             m = (t0 < ts) & (ts < t1)
-            iva.resp[chan_mask, i] = np.nanmean(am.signal[:, m][chan_mask], axis=1)
+            iva.resp[chan_mask, i] = np.nanmean(tod.signal[:, m][chan_mask], axis=1)
             if j == 0:
-                bias_bits = np.median(am.biases[bg, m])
+                bias_bits = np.median(tod.biases[bg, m])
                 iva.v_bias[i] = bias_bits * 2 * iva.meta['rtm_bit_to_volt']
 
     if iva.run_kwargs['high_current_mode']:
