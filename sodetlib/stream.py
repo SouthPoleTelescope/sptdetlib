@@ -1,4 +1,4 @@
-from sotodlib.io import load_smurf
+from sodetlib import io
 from sodetlib.util import Registers
 from sodetlib.operations import uxm_setup
 import os
@@ -10,8 +10,7 @@ except:
     set_action = lambda : (lambda f : f)
 
 
-def get_session_files(stream_id, session_id, idx=None,
-                      base_dir='/data/timestreams'):
+def get_session_files(stream_id, session_id, base_dir='/data/timestreams'):
     """
     Gets a list of all files on the system corresponding to a given streaming
     session.
@@ -24,10 +23,6 @@ def get_session_files(stream_id, session_id, idx=None,
     session_id : int
         Session id corresonding with the stream session you wish to load.
         This is what is returned by the stream-taking functions.
-    idx : int, list(int), optional
-        Index of file you wish to load. Long streams are chunked into 10-minute
-        files, and this parameter can used to isolate a smaller part of a long
-        stream.
     base_dir : str
         Base directory where timestreams are stored. Defaults to
         /data/timestreams.
@@ -44,6 +39,7 @@ def get_session_files(stream_id, session_id, idx=None,
         return files[idx]
     else:  # list of indexes
         return [files[i] for i in idx]
+
 
 def load_session_status(stream_id, session_id, base_dir='/data/timestreams'):
     """
@@ -66,14 +62,12 @@ def load_session_status(stream_id, session_id, base_dir='/data/timestreams'):
         raise FileNotFoundError(
             f"Could not find files for {(stream_id, session_id)}"
         )
-    return load_smurf.SmurfStatus.from_file(files[0])
+    return io.SmurfStatus.from_file(files[0])
 
 
-def load_session(stream_id, session_id, idx=None,
-                 base_dir='/data/timestreams', show_pb=False, **kwargs):
+def load_session(stream_id, session_id, base_dir='/data/timestreams'):
     """
-    Loads a stream-session into an axis manager. Any additional keyword
-    arguments will be passed to the ``load_smurf.load_file`` function.
+    Loads a stream-session into a SmurfTOD object.
 
     Args
     ----
@@ -83,26 +77,18 @@ def load_session(stream_id, session_id, idx=None,
     session_id : int
         Session id corresonding with the stream session you wish to load.
         This is what is returned by the stream-taking functions.
-    idx : int, list(int), optional
-        Index of file you wish to load. Long streams are chunked into 10-minute
-        files, and this parameter can used to isolate a smaller part of a long
-        stream.
     base_dir : str
         Base directory where timestreams are stored. Defaults to
         /data/timestreams.
     """
-    files = get_session_files(stream_id, session_id, idx=idx,
-                              base_dir=base_dir)
+    files = get_session_files(stream_id, session_id, base_dir=base_dir)
     if len(files) == 0:
         raise FileNotFoundError(
             f"Could not find files for {(stream_id, session_id)}"
         )
-    am =  load_smurf.load_file(files, show_pb=show_pb, **kwargs)
+    tod =  io.load_smurf(files)
 
-    if 'ch_info' not in am._fields:
-        am.wrap('ch_info', am.det_info.smurf)
-
-    return am
+    return tod
 
 
 @set_action()

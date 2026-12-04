@@ -302,7 +302,7 @@ class BiasStepAnalysis:
         self._S = S
         self._cfg = cfg
 
-        self.am = None
+        self.tod = None
         self.edge_idxs = None
         self.transition_range = None
 
@@ -409,7 +409,7 @@ class BiasStepAnalysis:
             fit_tau (bool):
                 If True, perform the time constant fit. If False, skip this.
         """
-        self._load_am(arc=arc, base_dir=base_dir)
+        self._load_tod(arc=arc, base_dir=base_dir)
         self._find_bias_edges()
         if create_bg_map:
             self._create_bg_map(assignment_thresh=assignment_thresh,
@@ -466,38 +466,29 @@ class BiasStepAnalysis:
         if save:
             self.save()
 
-    def _load_am(self, arc=None, base_dir='/data/timestreams', fix_timestamps=True):
+    def _load_tod(self, base_dir='/data/timestreams', fix_timestamps=True):
         """
-        Attempts to load the axis manager from the sid or return one that's
+        Attempts to load the SmurfTOD from the sid or return one that's
         already loaded. Also sets the `abs_chans` array.
-
-        TODO: adapt this to work on with a general G3tSmurf archive if
-        supplied.
         """
-        if self.am is None:
-            if arc:
-                self.am = arc.load_data(self.start, self.stop, stream_id=self.meta['stream_id'])
-            else:
-                self.am = sdl.load_session(self.meta['stream_id'], self.sid,
-                                           base_dir=base_dir)
+        if self.tod is None:
+            self.tod = sdl.load_session(
+                self.meta['stream_id'], self.sid, base_dir=base_dir
+            )
 
             # Fix up timestamp jitter from timestamping in software
             if fix_timestamps:
-                fsamp, t0 = np.polyfit(self.am.primary['FrameCounter'],
-                                       self.am.timestamps, 1)
-                self.am.timestamps = t0 + self.am.primary['FrameCounter']*fsamp
-            if "det_info" in self.am:
-                self.bands = self.am.det_info.smurf.band
-                self.channels = self.am.det_info.smurf.channel
-            else:
-                self.bands = self.am.ch_info.band
-                self.channels = self.am.ch_info.channel
+                fsamp, t0 = np.polyfit(self.tod.primary['FrameCounter'],
+                                       self.tod.timestamps, 1)
+                self.tod.timestamps = t0 + self.tod.primary['FrameCounter']*fsamp
+            self.bands = self.tod.ch_info.band
+            self.channels = self.tod.ch_info.channel
             self.abs_chans = self.bands*512 + self.channels
-            self.nbgs = len(self.am.biases)
-            self.nchans = len(self.am.signal)
-        return self.am
+            self.nbgs = len(self.tod.biases)
+            self.nchans = len(self.tod.signal)
+        return self.tod
 
-    def _find_bias_edges(self, am=None):
+    def _find_bias_edges(self, tod=None):
         """
         Finds sample indices and signs of bias steps in timestream.
 
@@ -512,13 +503,13 @@ class BiasStepAnalysis:
                 List with the same shape as edge_idxs, containing +/-1
                 depending on whether the edge is rising or falling
         """
-        if am is None:
-            am = self.am
+        if tod is None:
+            tod= self.tod
 
-        edge_idxs = [[] for _ in am.biases]
-        edge_signs = [[] for _ in am.biases]
+        edge_idxs = [[] for _ in tod.biases]
+        edge_signs = [[] for _ in tod.biases]
 
-        for bg, bias in enumerate(am.biases):
+        for bg, bias in enumerate(tod.biases):
             idxs = np.where(np.diff(bias) != 0)[0]
             signs = np.sign(np.diff(bias)[idxs])
 
@@ -554,25 +545,25 @@ class BiasStepAnalysis:
                 Array of shape (nchans) containing the assigned bg of each
                 channel, or -1 if no assigment could be determined
         """
-        am = self._load_am()
+        tod = self._load_tod()
         if self.edge_idxs is None:
             self._find_bias_edges()
 
-        fsamp = np.nanmean(1./np.diff(am.timestamps))
+        fsamp = np.nanmean(1./np.diff(tod.timestamps))
         npts = int(fsamp * step_window)
 
-        nchans = len(am.signal)
-        nbgs = len(am.biases)
+        nchans = len(tod.signal)
+        nbgs = len(tod.biases)
         bgs = np.arange(nbgs)
         bg_corr = np.zeros((nchans, nbgs))
 
         for bg in bgs:
             for i, ei in enumerate(self.edge_idxs[bg]):
                 s = slice(ei, ei+npts)
-                ts = am.timestamps[s]
+                ts = tod.timestamps[s]
                 if not (self.start < ts[0] < self.stop):
                     continue
-                sig = self.edge_signs[bg][i] * am.signal[:, s]
+                sig = self.edge_signs[bg][i] * tod.signal[:, s]
                 bg_corr[:, bg] += np.sum(np.diff(sig), axis=1)
         abs_bg_corr = np.abs(bg_corr)
         normalized_bg_corr = (abs_bg_corr.T / np.sum(abs_bg_corr, axis=1)).T
@@ -592,7 +583,7 @@ class BiasStepAnalysis:
         return self.bgmap
 
     def _get_step_response(self, step_window=0.03, pts_before_step=20,
-                           restrict_to_bg_sweep=False, am=None):
+                           restrict_to_bg_sweep=False, tod=None):
         """
         Finds each channel's response to the bias step by looking at the signal
         in a small window of <npts> around each edge-index.
@@ -608,13 +599,13 @@ class BiasStepAnalysis:
                 Array of (nchans, npts) containing the averaged step response
                 for each channel
         """
-        if am is None:
-            am = self.am
+        if tod is None:
+            tod = self.tod
 
-        fsamp = np.nanmean(1./np.diff(am.timestamps))
+        fsamp = np.nanmean(1./np.diff(tod.timestamps))
         pts_after_step = int(fsamp * step_window)
-        nchans = len(am.signal)
-        nbgs = len(am.biases)
+        nchans = len(tod.signal)
+        nbgs = len(tod.biases)
         npts = pts_before_step + pts_after_step
         n_edges = np.max([len(ei) for ei in self.edge_idxs])
 
@@ -631,8 +622,8 @@ class BiasStepAnalysis:
                     continue
                 s = slice(ei - pts_before_step, ei + pts_after_step)
                 if np.isnan(ts[bg]).all():
-                    ts[bg, :] = am.timestamps[s] - am.timestamps[ei]
-                sig = self.edge_signs[bg][i] * am.signal[rcs, s] * A_per_rad
+                    ts[bg, :] = tod.timestamps[s] - tod.timestamps[ei]
+                sig = self.edge_signs[bg][i] * tod.signal[rcs, s] * A_per_rad
                 # Subtracts mean of last 10 pts such that step ends at 0
                 sigs[rcs, i, :] = (sig.T - np.nanmean(sig[:, -10:], axis=1)).T
 
@@ -698,7 +689,7 @@ class BiasStepAnalysis:
                 Array of shape (nbgs) containing the step voltage for each
                 bias group
         """
-        nbgs = len(self.am.biases)
+        nbgs = len(self.tod.biases)
 
         Ibias = np.full(nbgs, np.nan)
         dIbias = np.full(nbgs, 0.0, dtype=float)
@@ -713,8 +704,8 @@ class BiasStepAnalysis:
         for bg in range(nbgs):
             if len(self.edge_idxs[bg]) == 0:
                 continue
-            b0 = self.am.biases[bg, self.edge_idxs[bg][0] - 3]
-            b1 = self.am.biases[bg, self.edge_idxs[bg][0] + 3]
+            b0 = self.tod.biases[bg, self.edge_idxs[bg][0] - 3]
+            b1 = self.tod.biases[bg, self.edge_idxs[bg][0] + 3]
             Ibias[bg] = b0 * amp_per_bit
             dIbias[bg] = (b1 - b0) * amp_per_bit
 
@@ -841,9 +832,9 @@ def plot_steps(bsa, rc, nsteps=5, offset=0, ax=None, **kw):
         i1 = bsa.edge_idxs[bg][-1]
 
     sl = slice(i0, i1)
-    ts = bsa.am.timestamps[sl]
+    ts = bsa.tod.timestamps[sl]
     ts = ts - ts[0]
-    sig = bsa.am.signal[rc, sl]
+    sig = bsa.tod.signal[rc, sl]
     sig = sig - np.nanmean(sig) + offset
     ax.plot(ts, sig, **kw)
 

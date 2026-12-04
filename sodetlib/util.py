@@ -10,8 +10,6 @@ from collections import namedtuple
 import sodetlib
 from sodetlib import det_config
 from sodetlib.constants import *
-from sotodlib.tod_ops.fft_ops import calc_psd
-from sotodlib.core import AxisManager
 
 if not os.environ.get('NO_PYSMURF', False):
     try:
@@ -86,7 +84,6 @@ def set_session_data(S, key, val):
         S.pub.publish(_encode_data({key: val}), msgtype='session_data')
 
 
-
 def pub_ocs_log(S, msg, log=True):
     """
     Passes a string to the OCS pysmurf controller to be logged to be passed
@@ -116,7 +113,6 @@ def stop_point(S):
     if session is not None:
         if session.status == 'stopping':
             raise OCSAbortError()
-
 
 
 def load_bgmap(bands, channels, bgmap_file):
@@ -299,43 +295,86 @@ def get_tracking_kwargs(S, cfg, band, kwargs=None):
         tk.update(kwargs)
     return tk
 
-def get_psd(S, times, phases, detrend='constant', nperseg=2**12, fs=None):
-    """
-    Returns PSD for all channels.
-    Args:
-        S:
-            pysmurf.SmurfControl object
-        times: np.ndarray
-            timestamps (in ns)
-        phases: np.ndarray
-            Array of phases
-        detrend: str
-            Detrend argument to pass to signal.welch
-        nperseg: int
-            nperseg arg for signal.welch
-        fs: float
-            sample frequency for signal.welch. If None will calculate using the
-            timestamp array.
-    Returns:
-        f: np.ndarray
-            Frequencies
-        Pxx: np.ndarray
-            PSD in pA/sqrt(Hz)
-    """
-    if fs is None:
-        fs = 1/np.diff(times/1e9).mean()
-    current = phases * S.pA_per_phi0 / (2 * np.pi)
-    f, Pxx = signal.welch(current, detrend=detrend, nperseg=nperseg, fs=fs)
-    Pxx = np.sqrt(Pxx)
-    return f, Pxx
 
-def get_asd(am, pA_per_phi0=9e6, **psd_kwargs):
+def calc_psd(
+    tod,
+    max_samples=2**18,
+    prefer='center',
+    freq_spacing=None,
+    full_output=False,
+    **kwargs
+):
+    """
+    Calculates the power spectrum density of an input signal using signal.welch()
+
+    By default the nperseg will be set to power of 2 closest to the 1/50th of
+    the samples used, this can be overridden by providing nperseg or freq_spacing.
+
+    Arguments:
+        tod (SmurfTOD): with signal and timestamps attributes.
+            signal attribute should be (float, ndarray) like (dets, samps).
+        max_samples (int): maximum samples along sample axis to send to welch.
+        prefer (str): One of ['left', 'right', 'center'], indicating what
+            part of the array we would like to send to welch if cuts are
+            required.
+        freq_spacing (float): The approximate desired frequency spacing of the PSD.
+            If None the default nperseg of ~1/50th the signal length is used.
+            If an nperseg is explicitly passed then that will be used.
+        full_output: if True this also outputs nseg, the number of segments used for
+            welch, for correcting bias of median white noise estimation by calc_wn.
+        **kwargs: keyword args to be passed to signal.welch().
+
+    Returns:
+        freqs: array of frequencies corresponding to PSD calculated from welch.
+        Pxx: array of PSD values.
+        nseg: number of segments used for welch. this is returned if full_output is True.
+    
+    Adapted from sotodlib.tod_ops.fft_ops.calc_psd().
+    """
+    n_samps = tod.signal.shape[-1]
+    if n_samps <= max_samples:
+        start = 0
+        stop = n_samps
+    else:
+        offset = n_samps - max_samples
+        if prefer == "left":
+            offset = 0
+        elif prefer == "center":
+            offset //= 2
+        elif prefer == "right":
+            pass
+        else:
+            raise ValueError(f"Invalid choice prefer='{prefer}'")
+        start = offset
+        stop = offset + max_samples
+    fs = 1 / np.nanmedian(np.diff(tod.timestamps[start:stop]))
+    if "nperseg" not in kwargs:
+        if freq_spacing is not None:
+            nperseg = int(2 ** (np.around(np.log2(fs / freq_spacing))))
+        else:
+            nperseg = int(2 ** (np.around(np.log2((stop - start) / 50.0))))
+        kwargs["nperseg"] = nperseg
+
+    if kwargs["nperseg"] > stop - start:
+        nseg = 1
+    else:
+        nseg = int((stop - start) / kwargs["nperseg"])
+
+    freqs, Pxx = signal.welch(signal[:, start:stop], fs, **kwargs)
+
+    if full_output:
+        return freqs, Pxx, nseg
+    else:
+        return freqs, Pxx
+
+
+def get_asd(tod, pA_per_phi0=9e6, **psd_kwargs):
     """
     Returns ASD (sqrt(PSD)) for all channels.
 
     Args
     ----
-    am: AxisManager
+    tod: SmurfTOD
         timestamps (in ns)
     pA_per_phi0: float
         Conversion from phi_0 to pA, defaults to 9e6 set by the mux chip
@@ -349,7 +388,7 @@ def get_asd(am, pA_per_phi0=9e6, **psd_kwargs):
         Axx: np.ndarray
             ASD in pA/sqrt(Hz)
     """
-    f, Pxx = calc_psd(am, **psd_kwargs)
+    f, Pxx = calc_psd(tod, **psd_kwargs)
     Axx = np.sqrt(Pxx)*pA_per_phi0/(2 * np.pi)
     return f, Axx
 
@@ -474,15 +513,15 @@ def dev_cfg_from_pysmurf(S, save_file=None, clobber=True):
     return dev
 
 
-def get_wls_from_am(am, nperseg=2**16, fmin=10., fmax=20., pA_per_phi0=9e6):
+def get_wls_from_tod(tod, nperseg=2**16, fmin=10., fmax=20., pA_per_phi0=9e6):
     """
-    Gets white-noise levels for each channel from the axis manager returned
-    by smurf_ops.load_session.
+    Gets white-noise levels for each channel from the SmurfTOD returned
+    by stream.load_session.
 
     Args
     ----
-    am : AxisManager
-        Smurf data returned by so.load_session or the G3tSmurf class
+    tod : SmurfTOD
+        Smurf data returned by stream.load_session or io.load_smurf
     nperseg : int
         nperseg to be passed to welch
     fmin : float
@@ -502,15 +541,16 @@ def get_wls_from_am(am, nperseg=2**16, fmin=10., fmax=20., pA_per_phi0=9e6):
     band_medians : array of floats
         Array of the median white noise level for each band.
     """
-    fsamp = 1./np.median(np.diff(am.timestamps))
-    fs, pxx = signal.welch(am.signal * pA_per_phi0 / (2*np.pi),
+    fsamp = 1./np.median(np.diff(tod.timestamps))
+    tod.convert_to_phase()
+    fs, pxx = signal.welch(tod.signal * pA_per_phi0 / (2*np.pi),
                            fs=fsamp, nperseg=nperseg)
     pxx = np.sqrt(pxx)
     fmask = (fmin < fs) & (fs < fmax)
     wls = np.median(pxx[:, fmask], axis=1)
     band_medians = np.zeros(8)
     for i in range(8):
-        m = am.ch_info.band == i
+        m = tod.ch_info.band == i
         band_medians[i] = np.median(wls[m])
     return wls, band_medians
 
@@ -714,113 +754,6 @@ def save_fig(S, fig, name, tag=''):
     fig.savefig(fname)
     S.pub.register_file(fname, tag, plot=True)
     return fname
-
-
-################################################################################
-# AxisManager Utility Functions
-################################################################################
-
-class RestrictionException(Exception):
-    """Exception for when cannot restrict AxisManger properly"""
-
-def restrict_to_times(am, t0, t1, in_place=False):
-    """
-    Restricts axis manager to a time range (t0, t1)
-    """
-    m = (t0 < am.timestamps) & (am.timestamps < t1)
-    if not m.any():
-        raise RestrictionException
-    i0, i1 = np.where(m)[0][[0, -1]] + am.samps.offset
-    return am.restrict('samps', (i0, i1), in_place=in_place)
-
-def dict_to_am(d, skip_bad_types=False):
-    """
-    Attempts to convert a dictionary into an axis manager. This can be used on
-    dicts containing basic types such as (str, int, float) along with numpy
-    arrays. The AxisManager will not have any structure such as "axes", but
-    this is useful if you want to nest semi-arbitrary data such as the "meta"
-    dict into an axis manager.
-
-    Args
-    -----
-    d : dict
-        Dict to convert ot axismanager
-    skip_bad_types : bool
-        If True, will skip any value that is not a str, int, float, or
-        np.ndarray. If False, this will raise an error for invalid types.
-    """
-    allowed_types = (str, int, float, np.ndarray)
-    am = AxisManager()
-    for k, v in d.items():
-        if isinstance(v, dict):
-            am.wrap(k, dict_to_am(v))
-        if isinstance(v, allowed_types):
-            am.wrap(k, v)
-        elif not skip_bad_types:
-            raise ValueError(
-                f"Key {k} is of type {type(v)} which cannot be wrapped by an "
-                 "axismanager")
-    return am
-
-def remap_dets(src, dst, load_axes=False, idxmap=None):
-    """
-    This function takes in two axis-managers, and returns a copy of the 2nd
-    which is identical except all fields aligned with 'dets' are remapped so they
-    match up with the 'dets' field of the first array. This is very useful if you
-    want to compare data across tunes, or across cryostats. An additional field
-    "unmapped" of shape ``(dets, )`` will be added containing mask for which
-    channels were unmapped by the idxmap.
-
-    Args
-    ----
-    src : AxisManager
-        "source" data. A copy of this data will be returned, with the 'dets'
-        axis remapped to match those of the dest AxisManager
-    dst : AxisManager
-        "destination" data. The 'dets' axis will be taken from this AxisManager.
-    load_axes : bool
-        If True, will add ``src`` axes into the copy, and copy the axis
-        assignments. Note that if you are trying to nest this in another
-        axismanager, this may cause trouble if 'src', and 'dst' have 
-        axes with the same name but different values. If this is false,
-        only the 'dets' assignment will be used, allowing for safe nesting.
-    idxmap : optional, np.ndarry
-        If an idxmap is passed, that will be used to remap the dets axis.
-        If none is passed, an idxmap will be created to match up bands and
-        channels of the src and dst. This might be useful if you want to
-        map across cooldowns based on a detmap.
-    """
-    if idxmap is None:
-        idxmap = map_band_chans(
-            dst.bands, dst.channels,
-            src.bands, src.channels,
-        )
-
-    axes = [dst.dets]
-    if load_axes:
-        axes.extend([v for k, v in src._axes.items() if k != 'dets'])
-
-    am_new = AxisManager(*axes)
-    for k, axes in src._assignments.items():
-        f = src._fields[k]
-        if isinstance(f, AxisManager):
-            am_new.wrap(k, remap_dets(f, dst, load_axes=load_axes, idxmap=idxmap))
-        elif isinstance(f, np.ndarray):
-            assignments = []
-            if load_axes:
-                assignments.extend([
-                    (i, n) for i, n in enumerate(axes) 
-                    if n is not None and n!='dets'
-                ])
-            if 'dets' in axes:
-                i = axes.index('dets')
-                f = np.rollaxis(np.rollaxis(f, i)[idxmap], -i)
-            am_new.wrap(k, f, assignments)
-        else:  # Literals
-            am_new.wrap(k, f)
-
-    am_new.wrap('unmapped', idxmap == -1, [(0, 'dets')])
-    return am_new
 
 
 def overbias_dets(S, cfg, bias_groups=None, biases=None, cool_wait=None,

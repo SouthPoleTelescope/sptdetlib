@@ -207,7 +207,7 @@ class BiasWaveAnalysis:
         self._cfg = cfg
 
         self.bgs = bgs
-        self.am = None
+        self.tod = None
 
         if S is not None:
             self.meta = sdl.get_metadata(S, cfg)
@@ -288,7 +288,7 @@ class BiasWaveAnalysis:
         CURRENTLY ONLY INCLUDES CALCULATION OF DC PARAMETERS.
         NO TIME CONSTANT FITS.
         """
-        self._load_am(arc=arc, base_dir=base_dir)
+        self._load_tod(base_dir=base_dir)
         self._split_frequencies()
         if bg_map_file is not None:
             self.bgmap, self.polarity = sdl.load_bgmap(
@@ -321,35 +321,29 @@ class BiasWaveAnalysis:
         if save:
             self.save()
 
-    def _load_am(self, arc=None, base_dir='/data/timestreams', fix_timestamps=True):
+    def _load_tod(self, base_dir='/data/timestreams', fix_timestamps=True):
         """
-        Attempts to load the axis manager from the sid or return one that's
+        Attempts to load the SmurfTOD from the sid or return one that's
         already loaded. Also sets the `abs_chans` array.
         """
-        if self.am is None:
-            if arc:
-                self.am = arc.load_data(self.start, self.stop, stream_id=self.meta['stream_id'])
-            else:
-                self.am = sdl.load_session(self.meta['stream_id'], self.sid,
-                                            base_dir=base_dir)
+        if self.tod is None:
+            self.tod = sdl.load_session(
+                self.meta['stream_id'], self.sid, base_dir=base_dir
+            )
 
             # Fix up timestamp jitter from timestamping in software
             if fix_timestamps:
-                fsamp, t0 = np.polyfit(self.am.primary['FrameCounter'],
-                                        self.am.timestamps, 1)
-                self.am.timestamps = t0 + self.am.primary['FrameCounter']*fsamp
-            if "det_info" in self.am:
-                self.bands = self.am.det_info.smurf.band
-                self.channels = self.am.det_info.smurf.channel
-            else:
-                self.bands = self.am.ch_info.band
-                self.channels = self.am.ch_info.channel
+                fsamp, t0 = np.polyfit(self.tod.primary['FrameCounter'],
+                                        self.tod.timestamps, 1)
+                self.tod.timestamps = t0 + self.tod.primary['FrameCounter']*fsamp
+            self.bands = self.tod.ch_info.band
+            self.channels = self.tod.ch_info.channel
             self.abs_chans = self.bands*512 + self.channels
-            self.nbgs = len(self.am.biases)
-            self.nchans = len(self.am.signal)
-        return self.am
+            self.nbgs = len(self.tod.biases)
+            self.nchans = len(self.tod.signal)
+        return self.tod
 
-    def _split_frequencies(self, am=None):
+    def _split_frequencies(self, tod=None):
         """
         Gets indices for each sine wave frequency on each bias group.
 
@@ -362,22 +356,22 @@ class BiasWaveAnalysis:
             Array of indices for the end of each frequency sine wave.
             Shape (n_bias_groups, n_frequencies).
         """
-        if am is None:
-            am = self.am
+        if tod is None:
+            tod = self.tod
 
         self.start_idxs = np.full(np.shape(self.start_times), -1)
         self.stop_idxs = np.full(np.shape(self.stop_times), -1)
 
-        for bg, bias in enumerate(am.biases[:12]):
+        for bg, bias in enumerate(tod.biases[:12]):
             if np.all(np.isnan(self.start_times[bg,:])):
                 continue
             for i, [start, stop] in enumerate(zip(self.start_times[bg,:], self.stop_times[bg,:])):
-                self.start_idxs[bg, i] = np.argmin(np.abs(am.timestamps - start))
-                self.stop_idxs[bg, i] = np.argmin(np.abs(am.timestamps - stop))
+                self.start_idxs[bg, i] = np.argmin(np.abs(tod.timestamps - start))
+                self.stop_idxs[bg, i] = np.argmin(np.abs(tod.timestamps - stop))
 
         return self.start_idxs, self.stop_idxs
     
-    def _get_wave_response(self, am=None):
+    def _get_wave_response(self, tod=None):
         """
         Splits up full axis manager into each sine wave.
         Here we enforce the number of points in each sine wave to be equal.
@@ -392,10 +386,10 @@ class BiasWaveAnalysis:
             Shape (n_detectors, n_frequencies, n_pts_in_sine_wave).
         UPDATE THE DOCSTRING
         """
-        if am is None:
-            am = self.am
+        if tod is None:
+            tod = self.tod
 
-        nchans = len(am.signal)
+        nchans = len(tod.signal)
         nbgs = 12
         n_freqs = np.shape(self.start_idxs)[-1]
         npts = np.nanmin(self.stop_idxs-self.start_idxs)
@@ -411,9 +405,9 @@ class BiasWaveAnalysis:
             rcs = np.where(self.bgmap == bg)[0]
             for i, si in enumerate(self.start_idxs[bg]):
                 if np.isnan(ts[bg,i]).all():
-                    ts[bg, i, :] = am.timestamps[si:si+npts] - am.timestamps[si]
-                sigs[rcs, i, :] = am.signal[rcs, si:si+npts] * A_per_rad
-                biases[bg, i, :] = am.biases[bg, si:si+npts]
+                    ts[bg, i, :] = tod.timestamps[si:si+npts] - tod.timestamps[si]
+                sigs[rcs, i, :] = tod.signal[rcs, si:si+npts] * A_per_rad
+                biases[bg, i, :] = tod.biases[bg, si:si+npts]
 
         self.resp_times = ts
         self.wave_resp = (sigs.T * self.polarity).T
@@ -453,7 +447,7 @@ class BiasWaveAnalysis:
                 each detector.
         """
         nbgs = 12
-        nchans = len(self.am.signal)
+        nchans = len(self.tod.signal)
         npts = np.nanmin(self.stop_idxs-self.start_idxs)
 
         Ibias = np.full(nbgs, np.nan)
@@ -477,10 +471,10 @@ class BiasWaveAnalysis:
             rcs = np.where(self.bgmap == bg)[0]
             s = slice(int(self.start_idxs[bg][0]),
                       int(self.start_idxs[bg][0] + npts))
-            Ibias[bg] = np.nanmean(self.am.biases[bg, s]) * amp_per_bit
+            Ibias[bg] = np.nanmean(self.tod.biases[bg, s]) * amp_per_bit
             
             dIbias[bg], dIbias_phase[bg] = get_amplitudes_deprojection(self.run_kwargs['freqs_wave'][0],
-                                        self.am.biases[bg, s], self.resp_times[bg, 0, :])
+                                        self.tod.biases[bg, s], self.resp_times[bg, 0, :])
             dIbias[bg] = dIbias[bg] * amp_per_bit
           
             dItes[rcs], dItes_phase[rcs] = get_amplitudes_deprojection(self.run_kwargs['freqs_wave'][0],
