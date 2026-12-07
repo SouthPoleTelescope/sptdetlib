@@ -6,9 +6,9 @@ requires = [
 build-backend = "hatchling.build"
 
 [project]
-name = "sodetlib"
+name = "sptdetlib"
 dynamic = ["version"]
-description = "Simons Observatory detector readout library."
+description = "SPT-3G+ detector readout library."
 readme = "README.rst"
 license = "BSD-2-Clause"
 requires-python = ">=3.8"
@@ -32,6 +32,7 @@ dependencies = [
     "PyYAML",
     "scipy",
     "tqdm",
+    "spt3g",
 ]
 
 [project.optional-dependencies]
@@ -45,13 +46,12 @@ dev = [
 ]
 
 [project.scripts]
-jackhammer = "sodetlib.hammers.jackhammer:main"
+jackhammer = "sptdetlib.hammers.jackhammer:main"
 
 [project.urls]
-"Bug Tracker" = "https://github.com/simonsobs/sodetlib/issues"
-Documentation = "https://sodetlib.readthedocs.io"
-Homepage = "https://github.com/simonsobs/sodetlib"
-"Source Code" = "https://github.com/simonsobs/sodetlib"
+"Bug Tracker" = "https://github.com/SouthPoleTelescope/sptdetlib/issues"
+Homepage = "https://github.com/SouthPoleTelescope/sptdetlib"
+"Source Code" = "https://github.com/SouthPoleTelescope/sptdetlib"
 
 [tool.hatch.version]
 source = "vcs"
@@ -62,7 +62,7 @@ source = "vcs"
 version_scheme = "no-guess-dev"
 
 [tool.hatch.build.hooks.vcs]
-version-file = "sodetlib/_version.py"
+version-file = "sptdetlib/_version.py"
 
 [tool.hatch.build.targets.sdist]
 include = [
