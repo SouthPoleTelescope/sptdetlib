@@ -189,9 +189,11 @@ class IVAnalysis:
         return cls.from_dict(np.load(path, allow_pickle=True).item())
 
 
-    def _load_tod(self):
+    def _load_tod(self, base_dir='/data/timestreams'):
         if self.tod is None:
-            self.tod = sdl.load_session(self.meta['stream_id'], self.sid)
+            self.tod = sdl.load_session(
+                self.meta['stream_id'], self.sid, base_dir=base_dir
+            )
         return self.tod
 
 
