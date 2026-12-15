@@ -141,6 +141,7 @@ class IVAnalysis:
             self.p_sat = np.full((self.nchans, ), np.nan)
             self.si = np.full((self.nchans, self.nbiases), np.nan)
             self.idxs = np.full((self.nchans, 3), -1, dtype=int)
+            self.has_trans = np.full((self.nchans, ), False)
 
             self.bgmap, self.polarity = sdl.load_bgmap(
                 self.bands, self.channels, self.meta['bgmap_file']
@@ -218,7 +219,7 @@ def compute_psats(iva, psat_level=0.9):
     # calculates P_sat as P_TES when Rfrac = psat_level
     # if the TES is at 90% R_n more than once, just take the last crossing
     for i in range(iva.nchans):
-        if np.isnan(iva.R_n[i]):
+        if np.isnan(iva.R_n[i]) or not iva.has_trans[i]:
             continue
 
         level = psat_level
@@ -270,8 +271,13 @@ def compute_si(iva):
     w_len = 2 * smooth_dist + 1
     w = (1./float(w_len))*np.ones(w_len)  # window
 
+    v_thev_smooth = np.convolve(iva.v_thevenin, w, mode="same")
+    dv_thev = np.diff(v_thev_smooth)
+
     for i in range(iva.nchans):
-        if np.isnan(iva.R_n[i]):
+        sc_idx = iva.idxs[i,0]
+
+        if np.isnan(iva.R_n[i]) or not iva.has_trans[i]:
             continue
 
         # Running average
@@ -279,9 +285,6 @@ def compute_si(iva):
         v_tes_smooth = np.convolve(iva.v_tes[i], w, mode='same')
         r_tes_smooth = v_tes_smooth/i_tes_smooth
 
-        sc_idx = iva.idxs[i, 0]
-        if sc_idx == -1:
-            continue
         R_L = iva.R_L[i]
 
         # Take derivatives
@@ -295,15 +298,11 @@ def compute_si(iva):
         rL = R_L_smooth[:-1]
         beta = 0.
 
-        # artificially setting rL to 0 for now,
-        # to avoid issues in the SC branch
-        # don't expect a large change, given the
-        # relative size of rL to the other terms
-        rL = 0
-
         # Responsivity estimate, derivation done here by MSF
         # https://www.overleaf.com/project/613978cb38d9d22e8550d45c
-        si = -(1./(i0*r0*(2+beta)))*(1-((r0*(1+beta)+rL)/(dv_tes/di_tes)))
+        si = -(1.0 / (i0 * r0 * (2 + beta))) * (
+            1 - ((r0 * (1 + beta) + rL) / (dv_thev / di_tes))
+        )
         si[:sc_idx] = np.nan
         iva.si[i, :-1] = si
 
@@ -347,33 +346,30 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
         iva.v_bias *= iva.meta['high_low_current_ratio']
 
     iva.i_bias = iva.v_bias / iva.meta['bias_line_resistance']
+    iva.v_thevenin = iva.i_bias * R_sh
 
     # Convert phase to Amps
     A_per_rad = iva.meta['pA_per_phi0'] / (2*np.pi) * 1e-12
     iva.resp = (iva.resp.T * iva.polarity).T * A_per_rad
 
     for i in trange(iva.nchans, disable=(not show_pb)):
-        d_resp = np.diff(iva.resp[i])
-        dd_resp = np.diff(d_resp)
+        d_resp = iva.resp[i][1:] - iva.resp[i][:-1]
+        d_resp_abs = np.abs(d_resp)
+        dd_resp = d_resp[1:] - d_resp[:-1]
         dd_resp_abs = np.abs(dd_resp)
 
-        # Find index of superconducting branch
-        try:
-            sc_idx = np.nanargmax(dd_resp_abs) + 1
-        except ValueError:
-            continue
-        if sc_idx == 1:
-            continue
-        iva.idxs[i, 0] = sc_idx
-
-        # Find index of normal branch by finding the min index after
-        # sc branch. (Skips a few indices after sc branch to avoid possible
-        # phase skipping)
-        try:
-            nb_idx = sc_idx + 1 + np.nanargmin(iva.resp[i, sc_idx+1:])
-        except ValueError:
-            continue
+        # First, look for turnaround to determine if there's a transition
+        signprod = d_resp[1:]*d_resp[:-1]
+        nb_idx = np.where(signprod <= 0)[0]
+        if len(nb_idx > 0):
+            nb_idx = nb_idx[np.argmin(d_resp_abs[nb_idx])]
+            iva.has_trans[i] = True
+        else:
+            nb_idx = 0
+            iva.has_trans[i] = False
         iva.idxs[i, 1] = nb_idx
+
+        # Fit normal branch
         nb_fit_idx = (iva.nbiases + nb_idx) // 2
         fin_idx = (np.isfinite(iva.i_bias[nb_fit_idx:]) &
                    np.isfinite(iva.resp[i, nb_fit_idx:]))
@@ -382,7 +378,22 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
                                   iva.resp[i, nb_fit_idx:][fin_idx], 1)
         except:
             continue
+
         iva.resp[i] -= norm_fit[1]  # Put resp in real current units
+
+        # Next, look for index of superconducting branch
+        if nb_idx == 0:
+            sc_idx = 0
+        else:
+            try:
+                sc_idx = np.nanargmax(dd_resp_abs)
+                sc_start, sc_stop = np.max([0, sc_idx - 2]), sc_idx + 2
+                sc_idx = range(sc_start, sc_stop)[
+                    np.argmax(iva.resp[i][sc_start:sc_stop])
+                ] + 1
+            except ValueError:
+                continue
+        iva.idxs[i, 0] = sc_idx
 
         fin_idx = (np.isfinite(iva.i_bias[:sc_idx]) &
                    np.isfinite(iva.resp[i, :sc_idx]))
@@ -390,7 +401,7 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
             sc_fit = np.polyfit(iva.i_bias[:sc_idx][fin_idx],
                                 iva.resp[i, :sc_idx][fin_idx], 1)
         except:
-            continue
+            sc_fit = [0,0]
 
         # subtract off unphysical y-offset in superconducting branch; this
         # is probably due to an undetected phase wrap at the kink between
@@ -399,14 +410,24 @@ def analyze_iv(iva, psat_level=0.9, save=False, update_cfg=False, show_pb=False)
         iva.resp[i, :sc_idx] -= sc_fit[1]
         sc_fit[1] = 0  # now change s.c. fit offset to 0 for plotting
 
-        R = R_sh * (iva.i_bias/(iva.resp[i]) - 1)
-        R_n = np.nanmean(R[nb_fit_idx:])
-        R_L = np.nanmean(R[1:sc_idx])
+        # Find any detectors that should be treated as saturated.
+        if sc_idx <= 4:
+            iva.resp[i] = iva.i_bias * norm_fit[0]
+            iva.has_trans[i] = False
+            sc_idx = 0 # To ignore R_par calculation
 
-        iva.v_tes[i] = iva.i_bias * R_sh * R / (R + R_sh)
-        iva.i_tes[i] = iva.v_tes[i] / R
-        iva.p_tes[i] = (iva.v_tes[i]**2) / R
-        iva.R[i] = R
+        R = R_sh * (iva.i_bias / iva.resp[i] - 1)
+        R_par = np.nanmean(R[1:sc_idx])
+        if np.isnan(R_par):
+            R_par = 0
+        R_n = np.nanmean(R[nb_fit_idx:]) - R_par
+        R_L = R_sh + R_par
+        R_tes = R - R_par
+
+        iva.v_tes[i] = iva.v_thevenin * (R_tes / (R_tes + R_L))
+        iva.i_tes[i] = iva.v_tes[i] / R_tes
+        iva.p_tes[i] = iva.v_tes[i] ** 2 / R_tes
+        iva.R[i] = R_tes
         iva.R_n[i] = R_n
         iva.R_L[i] = R_L
 
