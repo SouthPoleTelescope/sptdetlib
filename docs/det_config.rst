@@ -4,7 +4,7 @@
 The DetConfig System
 =====================
 
-DetConfig is the sodetlib module that manages and groups all configuration info.
+DetConfig is the sptdetlib module that manages and groups all configuration info.
 
 
 .. _LoadConfigs:
@@ -13,7 +13,7 @@ Loading a Configuration
 ````````````````````````
 Below is an example for how to populate the ``DetConfig`` object for slot 2::
 
-    from sodetlib.det_config import DetConfig
+    from sptdetlib.det_config import DetConfig
 
     cfg = DetConfig()
     cfg.load_config_files(slot=2)
@@ -22,7 +22,7 @@ When being run in a script, the DetConfig object will populate an Argparse
 parser with its own command line arguments with the ``parse_args`` function.
 This can be used as follows::
 
-   from sodetlib.det_config import DetConfig
+   from sptdetlib.det_config import DetConfig
 
    cfg = DetConfig()
    cfg.parse_args()
@@ -37,7 +37,7 @@ publisher ID based on the crate and slot number.  If ``dump_configs`` is set to
 ``True``, all configuration files will be copied to the pysmurf output
 directory. For example::
 
-   from sodetlib.det_config import DetConfig
+   from sptdetlib.det_config import DetConfig
 
    cfg = DetConfig()
    cfg.load_config_files(slot=2)
@@ -57,9 +57,9 @@ used to automatically load the tune file in the configuration file::
 DetConfig parser arguments
 ````````````````````````````
 .. argparse::
-   :module: sodetlib.det_config
+   :module: sptdetlib.det_config
    :func: make_parser
-   :prog: python3 sodetlib_script.py
+   :prog: python3 sptdetlib_script.py
 
 Using and Updating the Device Config
 ``````````````````````````````````````
@@ -92,11 +92,11 @@ API
 
 DetConfig
 """"""""""""
-.. autoclass:: sodetlib.det_config.DetConfig
+.. autoclass:: sptdetlib.det_config.DetConfig
     :members: parse_args, get_smurf_control, load_config_files
 
 DeviceConfig
 """"""""""""""
-.. autoclass:: sodetlib.det_config.DeviceConfig
+.. autoclass:: sptdetlib.det_config.DeviceConfig
 
 

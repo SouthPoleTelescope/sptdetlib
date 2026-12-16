@@ -1,5 +1,5 @@
 import pytest
-from sodetlib.det_config import DetConfig
+from sptdetlib.det_config import DetConfig
 import os
 
 

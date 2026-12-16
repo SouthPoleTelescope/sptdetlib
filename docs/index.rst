@@ -1,7 +1,7 @@
-sodetlib
+sptdetlib
 ==========================
 
-SODETLIB is a library of readout scripts and functions for Simons Observatory.
+SPTDETLIB is a library of readout scripts and functions for the South Pole Telescope.
 
 Contents
 ========
@@ -17,7 +17,7 @@ Contents
    noise
 
 .. toctree::
-   :caption: Sodetlib Operations
+   :caption: Sptdetlib Operations
    :maxdepth: 2
 
    operations/setup

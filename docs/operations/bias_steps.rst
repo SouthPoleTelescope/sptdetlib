@@ -20,7 +20,7 @@ step analysis object.
 
 .. code-block:: python
 
-    import sodetlib.operations as ops
+    import sptdetlib.operations as ops
 
     bsa = ops.take_bgmap(S, cfg)
 
@@ -36,7 +36,7 @@ in the ``analysis_kwargs`` parameter, for example:
 
 .. code-block:: python
 
-    from sodetlib.operations import bias_steps
+    from sptdetlib.operations import bias_steps
 
     analysis_kwargs = {
         'assignment_thresh': 0.5,
@@ -52,7 +52,7 @@ same or opposite direction of the bias current. The bgmap file contains:
 
  - meta:
     Dictionary of metadata returned by the ``get_metadata`` funciton in
-    ``sodetlib.util``
+    ``sptdetlib.util``
  - sid:
     Session-id of bgmap data
  - bands:
@@ -71,7 +71,7 @@ To load a bgmap for a set of channels, you can use the ``load_bgmap`` function.
 
 .. code-block:: python
 
-  import sodetlib as sdl
+  import sptdetlib as sdl
 
   sid = sdl.take_g3_data(S, 30)
   am = sdl.load_session(cfg.stream_id, sid)
@@ -83,14 +83,14 @@ To load a bgmap for a set of channels, you can use the ``load_bgmap`` function.
 
 Running Bias Steps
 ````````````````````
-The sodetlib function ``take_bias_steps`` can be used to take bias steps and
+The sptdetlib function ``take_bias_steps`` can be used to take bias steps and
 run the analysis to calculate the detector parameters mentioned above. The
 default parameters *should* be good enough for the full analysis, for example, 
 one can simply run
 
 .. code-block:: python
 
-    from sodetlib.operations.bias_steps import take_bias_steps
+    from sptdetlib.operations.bias_steps import take_bias_steps
 
     bsa = take_bias_steps(S, cfg)
 
@@ -246,7 +246,7 @@ Take Bias Steps
 `````````````````
 
 
-.. automodule:: sodetlib.operations.bias_steps
+.. automodule:: sptdetlib.operations.bias_steps
     :members: take_bgmap, take_bias_steps
 
 
@@ -265,7 +265,7 @@ channel in the axis-manager). The mapping from readout channel to absolute
 smurf channel number (``band * 512 + channel``) can be found in the
 ``bsa.abs_chans`` attribute.
 
-.. autoclass:: sodetlib.operations.bias_steps.BiasStepAnalysis
+.. autoclass:: sptdetlib.operations.bias_steps.BiasStepAnalysis
     :members: run_analysis
 
 References

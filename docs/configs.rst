@@ -32,7 +32,7 @@ device config files
     The device config files contain many of the parameters that are passed to
     pysmurf function calls.  These values are optimized per system and
     experiment, so each system-slot-experiment combination will have its own
-    file. These parameters are used and updated throughout testing in sodetlib
+    file. These parameters are used and updated throughout testing in sptdetlib
     functions and scripts.
 
 
@@ -183,9 +183,9 @@ Device Config
 The device config file has three main sections. ``experiment``, ``bias_groups``
 and ``bands``. See here for an `example device config file`_.  Specific
 experiment, bias group, and band configuration variables are not set in stone,
-but certain sodetlib scripts will sometimes require specific config variables
+but certain sptdetlib scripts will sometimes require specific config variables
 to exist.  Currently there are no restrictions on what config variables can be
-added, and sodetlib script writers should feel free to add new ones if they
+added, and sptdetlib script writers should feel free to add new ones if they
 think it would be useful for their script.
 
 .. _`example device config file`:

@@ -25,7 +25,7 @@ start taking IVs. To take an IV, use the ``take_iv`` function.
 
 .. code-block:: python
 
-    import sodetlib.operations as ops
+    import sptdetlib.operations as ops
 
     iva = ops.take_iv(S, cfg)
 
@@ -57,7 +57,7 @@ This can easily be loaded again by running:
 
 .. code-block:: python
 
-   from sodetlib.operations.iv import IVAnalysis
+   from sptdetlib.operations.iv import IVAnalysis
 
    iva = IVAnalysis.load(cfg.dev.exp['iv_file'])
 
@@ -87,10 +87,10 @@ given readout-channel.
 API
 ----
 
-.. automodule:: sodetlib.operations.iv
+.. automodule:: sptdetlib.operations.iv
     :members: take_iv
 
-.. autoclass:: sodetlib.operations.iv.IVAnalysis
+.. autoclass:: sptdetlib.operations.iv.IVAnalysis
     :members:
 
 Biasing Detectors into Transition
@@ -109,7 +109,7 @@ to (0.3, 0.6) based on the target operating resistances for SO MF detectors.
 
 .. code-block:: python
 
-   import sodetlib.operations as ops
+   import sptdetlib.operations as ops
 
    ops.bias_to_rfrac_range(S, cfg)
 
@@ -138,6 +138,6 @@ stored in the ``bsa.R0`` variable.
 
 API
 ----
-.. automodule:: sodetlib.operations.bias_dets
+.. automodule:: sptdetlib.operations.bias_dets
     :noindex:
     :members: bias_to_rfrac_range, bias_to_rfrac

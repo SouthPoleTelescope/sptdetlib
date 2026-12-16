@@ -43,11 +43,11 @@ os.environ['OCS_CONFIG_DIR'] = _test_config_dir
 atexit.register(shutil.rmtree, _test_config_dir, ignore_errors=True)
 
 try:
-    from sodetlib.hammers import jackhammer  # noqa: E402
+    from sptdetlib.hammers import jackhammer  # noqa: E402
 except ImportError as e:
     pytest.skip(f"Missing dependency: {e}", allow_module_level=True)
 
-MODULE = 'sodetlib.hammers.jackhammer'
+MODULE = 'sptdetlib.hammers.jackhammer'
 
 
 def _ping_side_effect(failing_slots, exc_type=subprocess.TimeoutExpired):

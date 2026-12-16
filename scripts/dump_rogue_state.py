@@ -1,7 +1,7 @@
 import matplotlib
 matplotlib.use('Agg')
 import argparse
-from sodetlib.det_config import DetConfig
+from sptdetlib.det_config import DetConfig
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()

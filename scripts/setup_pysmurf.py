@@ -1,6 +1,6 @@
 import matplotlib
 matplotlib.use('Agg')
-from sodetlib.det_config import DetConfig
+from sptdetlib.det_config import DetConfig
 
 
 if __name__ == "__main__":

@@ -2,9 +2,9 @@ Scripting Guide
 =================
 
 In this section we'll break down the basic steps needed to write your own 
-sodetlib functions and scripts.
+sptdetlib functions and scripts.
 
-An sodetlib function will almost always have the following structure:
+An sptdetlib function will almost always have the following structure:
 
 1. Pull configuration parameters from the ``cfg`` object and the function
    arguments
@@ -14,7 +14,7 @@ An sodetlib function will almost always have the following structure:
 To walk us through the process, I'll go over the ``find_subbands`` function
 and describe each section of the program.
 
-Writing an sodetlib function
+Writing an sptdetlib function
 ------------------------------
 
 Lets start by writing the function signature and docstring so its clear what 
@@ -37,7 +37,7 @@ to be passed in. ::
         S : pysmurf.client.SmurfControl
             Smurf control object
         cfg : DetConfig
-            sodetlib config object
+            sptdetlib config object
 
         Returns
         -------
@@ -61,7 +61,7 @@ to be passed in. ::
 
     In order for this to work, the ``SmurfControl`` object must be the first
     parameter of the function. This decorator should go on pretty much every
-    sodetlib function.
+    sptdetlib function.
 
 Next we should figure out any configuration info that we may need. In this
 case, we need to determine which bands are enabled. This can be calculated 
@@ -112,7 +112,7 @@ That's pretty much it! The full function now looks like::
        S : pysmurf.client.SmurfControl
            Smurf control object
        cfg : DetConfig
-           sodetlib config object
+           sptdetlib config object
    
        Returns
        -------
@@ -150,9 +150,9 @@ Of course when testing you may find unexpected behavior that you may have to
 deal with. For the ``find_subbands`` function we found that we were mistaking
 spurs in the filter response as resonator peaks, and so we had to add some 
 logic to discard frequencies if they are too close to these spurs. The full
-code can be seen on the sodetlib github.
+code can be seen on the sptdetlib github.
 
-Writing an sodetlib script
+Writing an sptdetlib script
 ----------------------------
 Once the function is written, writing a script that calls the function is 
 simple. The script should pretty much do the following:
@@ -166,8 +166,8 @@ simple. The script should pretty much do the following:
 For the ``find_band`` script, this can be done as follows::
 
    import argparse
-   from sodetlib.det_config import DetConfig
-   from sodetlib.smurf_funcs import find_subbands
+   from sptdetlib.det_config import DetConfig
+   from sptdetlib.smurf_funcs import find_subbands
    import os
 
 
@@ -175,7 +175,7 @@ For the ``find_band`` script, this can be done as follows::
        cfg = DetConfig()
        parser = argparse.ArgumentParser()
        # This is where we would add additional command line arguments if needed
-       # See other sodetlib scripts for examples on how to do this.
+       # See other sptdetlib scripts for examples on how to do this.
 
        args = cfg.parse_args(parser)
        S = cfg.get_smurf_control(dump_configs=True)

@@ -15,7 +15,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.abspath('..'))
-from sodetlib import __version__ as sodetlib_version
+from sptdetlib import __version__ as sptdetlib_version
 
 # Mock imports that we don't want to install for builds
 
@@ -36,14 +36,14 @@ for m in autodoc_mock_imports:
 
 # -- Project information -----------------------------------------------------
 
-project = 'SODETLIB'
+project = 'SPTDETLIB'
 copyright = '2018-2020, Simons Observatory DAQ Group'
 author = 'Simons Observatory DAQ Group'
 
 # The short X.Y version.
-version = sodetlib_version
+version = sptdetlib_version
 # The full version, including alpha/beta/rc tags.
-release = sodetlib_version
+release = sptdetlib_version
 
 
 # -- General configuration ---------------------------------------------------
@@ -128,7 +128,7 @@ html_css_files = [
 # -- Options for HTMLHelp output ---------------------------------------------
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = 'sodetlib_docs'
+htmlhelp_basename = 'sptdetlib_docs'
 
 
 # -- Options for LaTeX output ------------------------------------------------
@@ -158,7 +158,7 @@ latex_elements = {
 # (source start file, target name, title,
 #  author, documentclass [howto, manual, or own class]).
 latex_documents = [
-    (master_doc, 'sodetlib.tex', 'sodetlib Documentation',
+    (master_doc, 'sptdetlib.tex', 'sptdetlib Documentation',
      'Simons Observatory DAQ Group', 'manual'),
 ]
 
@@ -169,7 +169,7 @@ latex_toplevel_sectioning = 'part'
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    (master_doc, 'sodetlib', 'sodetlib Documentation',
+    (master_doc, 'sptdetlib', 'sptdetlib Documentation',
      [author], 1)
 ]
 

@@ -29,8 +29,8 @@ load in the raw data because take_squid_curve writes the raw data to disk
 
 Plots are displayed but not saved::
 
-  from sodetlib.operations import squid_curves
-  from sodetlib.det_config import DetConfig
+  from sptdetlib.operations import squid_curves
+  from sptdetlib.det_config import DetConfig
   import numpy as np
 
   cfg  = DetConfig()
@@ -51,7 +51,7 @@ Plots are displayed but not saved::
 API
 ````
 
-.. automodule:: sodetlib.operations.squid_curves
+.. automodule:: sptdetlib.operations.squid_curves
    :members: take_squid_curve, get_derived_params_and_text, dfduPhi0_to_dfdI,
             fit_squid_curves, plot_squid_fit, plot_squid_fit_summary,
             squid_curve_model, estimate_fit_parameters, autocorr

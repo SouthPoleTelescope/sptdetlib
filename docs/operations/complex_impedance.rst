@@ -79,8 +79,8 @@ For example, the following code will take SC, OB, and in-transition datasets:
 
 .. code-block:: python
 
-  import sodetlib.operations.complex_impedance as ci
-  from sodetlib.operations import bias_dets
+  import sptdetlib.operations.complex_impedance as ci
+  from sptdetlib.operations import bias_dets
 
   freqs = np.logspace(0, np.log10(2e3), 80)
   bgs = np.arange(12)
@@ -102,7 +102,7 @@ analysis, and there is no need to manually add sc and ob data on load. For
 instance, to load and plot data from a file, one can simply run::
 
   from sotodlib.core import AxisManager
-  import sodetlib.operations.complex_impedance as ci
+  import sptdetlib.operations.complex_impedance as ci
 
   ds = AxisManager.load('/path/to/trans.h5')
   # Plot transfer functions for channel with index 0.
@@ -126,7 +126,7 @@ instance, to load and plot data from a file, one can simply run::
 API
 ----
 
-.. automodule:: sodetlib.operations.complex_impedance
+.. automodule:: sptdetlib.operations.complex_impedance
    :members: analyze_seg, analyze_tods, get_ztes, fit_det_params,
              take_complex_impedance, take_complex_impedance_ob_sc
 

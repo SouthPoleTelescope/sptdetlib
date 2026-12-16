@@ -9,8 +9,8 @@ import matplotlib
 matplotlib.use('Agg')
 import argparse
 
-from sodetlib.det_config import DetConfig
-from sodetlib.util import get_tracking_kwargs
+from sptdetlib.det_config import DetConfig
+from sptdetlib.util import get_tracking_kwargs
 
 if __name__ == '__main__':
     cfg = DetConfig()

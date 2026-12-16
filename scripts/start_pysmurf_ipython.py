@@ -3,8 +3,8 @@ import traitlets.config
 import argparse
 import os
 import yaml
-from sodetlib.det_config import DetConfig
-import sodetlib as sdl
+from sptdetlib.det_config import DetConfig
+import sptdetlib as sdl
 import numpy as np
 
 try:

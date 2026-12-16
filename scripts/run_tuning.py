@@ -4,8 +4,8 @@ import argparse
 import os
 import numpy as np
 
-from sodetlib.det_config import DetConfig
-from sodetlib.legacy.smurf_funcs.smurf_ops import find_and_tune_freq
+from sptdetlib.det_config import DetConfig
+from sptdetlib.legacy.smurf_funcs.smurf_ops import find_and_tune_freq
 
 
 if __name__ == '__main__':

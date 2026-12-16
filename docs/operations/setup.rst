@@ -10,7 +10,7 @@ First Time Setup
 
 Before being able to properly take data on a new module, there are a number of
 parameters which need to be properly configured, which can be done using the
-``uxm_setup`` and ``uxm_relock`` modules in sodetlib.
+``uxm_setup`` and ``uxm_relock`` modules in sptdetlib.
 
 For first time setup, many of these parameters must be computed, and a tunefile
 must be made from scratch. The ``uxm_setup`` operation goes through the
@@ -24,7 +24,7 @@ To run the setup procedure, you can simply run
 
 .. code-block:: python
 
-    from sodetlib.operations.uxm_setup import uxm_setup
+    from sptdetlib.operations.uxm_setup import uxm_setup
 
     success, summary = uxm_setup(S, cfg, bands=np.arange(8))
 
@@ -34,7 +34,7 @@ object before passing it to the setup function, for example
 
 .. code-block:: python
 
-    from sodetlib.operations.uxm_setup import uxm_setup
+    from sptdetlib.operations.uxm_setup import uxm_setup
 
     # Increases the amp drain current tolerance to 0.5 mA
     cfg.dev.exp['amp_hemt_Id_tolerance'] = 0.5  
@@ -141,7 +141,7 @@ individually).
 
 API
 ````
-.. automodule:: sodetlib.operations.uxm_setup
+.. automodule:: sptdetlib.operations.uxm_setup
     :members: 
 
 .. _relock:
@@ -171,7 +171,7 @@ To do this you can use the ``uxm_relock`` function
 
 .. code-block:: python
 
-    from sodetlib.operations.uxm_relock import uxm_relock
+    from sptdetlib.operations.uxm_relock import uxm_relock
 
     success, summary = uxm_relock(S, cfg, bands=np.arange(8))
 
@@ -187,7 +187,7 @@ data that corresponds to the current channel assignment.
 API
 ````
 
-.. automodule:: sodetlib.operations.uxm_relock
+.. automodule:: sptdetlib.operations.uxm_relock
     :members: 
 
 .. _tracking:
@@ -222,7 +222,7 @@ estimation, you can run
 
 .. code-block:: python
 
-    from sodetlib.operations import tracking
+    from sptdetlib.operations import tracking
 
     bands = np.arange(8)
     cfg.dev.exp['init_frac_pp'] = 0.45
@@ -242,7 +242,7 @@ parameters for band 0:
 
 .. code-block:: python
 
-    from sodetlib.operations import tracking
+    from sptdetlib.operations import tracking
 
     bands = [0]
     res = tracking.relock_tracking_setup(S, cfg, bands)
@@ -253,7 +253,7 @@ kHz and :math:`N \Phi_0 = 1`
 
 .. code-block:: python
 
-    from sodetlib.operations import tracking
+    from sptdetlib.operations import tracking
 
     bands = np.arange(8)
     res = tracking.relock_tracking_setup(
@@ -277,7 +277,7 @@ To view the summary plot corresponding to a results object, you can run:
 
 .. code-block:: python
 
-    from sodetlib.operations import tracking
+    from sptdetlib.operations import tracking
 
     bands = np.arange(8)
     res = tracking.relock_tracking_setup(
@@ -321,7 +321,7 @@ you can use the ``disable_bad_chans`` function:
 
 .. code-block:: python
 
-    from sodetlib.operations import tracking
+    from sptdetlib.operations import tracking
 
     bands = np.arange(8)
     res = tracking.relock_tracking_setup(
@@ -333,7 +333,7 @@ you can use the ``disable_bad_chans`` function:
 
 API
 ````
-.. automodule:: sodetlib.operations.tracking
+.. automodule:: sptdetlib.operations.tracking
     :members: 
 
 Debugging Issues

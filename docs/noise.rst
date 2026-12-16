@@ -32,8 +32,8 @@ on all channels turned on attached to the smurf blade in slot 2. Then it also
 generates band summary plots and a channel plot for readout channel 0. Plots are
 displayed but not saved::
 
-  from sodetlib import noise
-  from sodetlib.det_config import DetConfig
+  from sptdetlib import noise
+  from sptdetlib.det_config import DetConfig
 
   cfg  = DetConfig()
   cfg.load_config_files(slot=2)
@@ -46,9 +46,9 @@ displayed but not saved::
 Analyzing Existing Data
 ````````````````````````
 This example assumes that you have your data in an AxisManager loaded using
-`sodetlib.load_session()` or `sotodlib.io.load_smurf.G3tSmurf`::
+`sptdetlib.load_session()` or `sotodlib.io.load_smurf.G3tSmurf`::
 
-  from sodetlib import noise
+  from sptdetlib import noise
 
   #am is the AxisManager with your noise data.
   #Can set fit=True but will take longer
@@ -63,5 +63,5 @@ This example assumes that you have your data in an AxisManager loaded using
 API
 ````
 
-.. automodule:: sodetlib.noise
+.. automodule:: sptdetlib.noise
    :members:

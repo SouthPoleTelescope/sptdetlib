@@ -66,5 +66,5 @@ version-file = "sptdetlib/_version.py"
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "/sodetlib",
+    "/sptdetlib",
 ]

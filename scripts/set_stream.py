@@ -6,9 +6,9 @@ data streaming, or takes data for some duration.
 import matplotlib
 matplotlib.use('Agg')
 import argparse
-import sodetlib as sdl
+import sptdetlib as sdl
 
-from sodetlib.det_config import DetConfig
+from sptdetlib.det_config import DetConfig
 
 if __name__ == '__main__':
     cfg = DetConfig()
