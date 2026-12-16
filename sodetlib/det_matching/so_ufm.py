@@ -5,8 +5,8 @@ import numpy as np
 import csv
 import os
 
-# Main interface function here is get_wafer_info, which computes SO MF
-# and UHF wafer_info tables.
+# Main interface function here is get_wafer_info, which computes
+# MF wafer_info tables.
 
 
 def get_wafer_info(array_name, base_config={}, array_config={}, raw=False,
@@ -46,16 +46,6 @@ def get_wafer_info(array_name, base_config={}, array_config={}, raw=False,
           det_id).  E.g. {90: 220, 150: 280}.
 
     """
-    mode = array_config.get('mode', base_config.get('mode', 'classic'))
-    if mode == 'classic':
-        pass
-    elif mode == 'LF':
-        return get_wafer_info_lf(
-            array_name, base_config=base_config, array_config=array_config,
-            raw=raw, include_no_match=include_no_match)
-    else:
-        raise ValueError(f'get_wafer_info unable to deal with mode="{mode}"')
-
     # Figure out the filenames and read the csv.
     base_dir = base_config.get('array_info_dir', './')
     filenames = [
@@ -78,18 +68,8 @@ def get_wafer_info(array_name, base_config={}, array_config={}, raw=False,
     copper_map['_pin'] = np.array(
         [k.split('_')[3] for k in copper_map['SQUID_PIN']])
 
-    # Remap the bandpass field, e.g. 150 -> 280 or whatever.
-    bandpass_remap = base_config.get('bandpass_remap')
-    if bandpass_remap is not None:
-        # Do it in two steps to support swapping, shrug.
-        masks = []
-        for k, v in bandpass_remap.items():
-            masks.append((str(v), copper_layout['bandpass'] == str(k)))
-        for v, s in masks:
-            copper_layout['bandpass'][s] = v
-
     # The umux_map contains all muxable frequencies from 4-8 GHz.  But
-    # SO uses 2 chips, and only the 4-6 GHz band from each.  Therefore
+    # we use two copies of the 4-6 GHz band.  Therefore
     # reformulate umux_map with a new column 'is_north', and repeat
     # the 4-6 GHz band.
     s = np.array(list(map(int, umux_map['mux_band']))) < 14
